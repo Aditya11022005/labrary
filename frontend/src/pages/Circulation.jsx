@@ -38,6 +38,7 @@ const Circulation = () => {
   const [fines, setFines] = useState([]);
   const [historyLog, setHistoryLog] = useState([]);
   const [historySearch, setHistorySearch] = useState('');
+  const [loansSearch, setLoansSearch] = useState('');
 
   // Member stats lists
   const [memberLoans, setMemberLoans] = useState([]);
@@ -438,6 +439,18 @@ const Circulation = () => {
       (item.inventory && searchRegex.test(item.inventory.accessionNumber)) ||
       (item.status && searchRegex.test(item.status)) ||
       (item.type && searchRegex.test(item.type))
+    );
+  });
+
+  // Local Search filter for Active Loans
+  const filteredLoans = (isAdmin ? loans : memberLoans).filter((loan) => {
+    if (!loansSearch.trim()) return true;
+    const searchRegex = new RegExp(loansSearch, 'i');
+    return (
+      (loan.member && (searchRegex.test(loan.member.name) || searchRegex.test(loan.member.membershipId))) ||
+      (loan.book && searchRegex.test(loan.book.title)) ||
+      (loan.inventory && searchRegex.test(loan.inventory.accessionNumber)) ||
+      (loan.status && searchRegex.test(loan.status))
     );
   });
 
@@ -1064,75 +1077,98 @@ const Circulation = () => {
 
         {/* ACTIVE LOANS LIST TAB */}
         {activeTab === 'loans' && (
-          <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
-            <div className="p-5 border-b border-border">
-              <h2 className="text-lg font-bold font-display">Active Checked Out Books</h2>
-            </div>
-            {((isAdmin ? loans : memberLoans).length === 0) ? (
-              <div className="text-center py-12 text-sm text-muted-foreground">No active checkout records found.</div>
-            ) : (
-              <div className="overflow-x-auto font-sans">
-                <table className="w-full text-left text-sm whitespace-nowrap lg:whitespace-normal">
-                  <thead className="bg-muted/10 border-b border-border">
-                    <tr className="text-xs text-muted-foreground uppercase font-bold">
-                      {isAdmin && <th className="p-4">Member Info</th>}
-                      <th className="p-4">Book Title</th>
-                      <th className="p-4">Accession #</th>
-                      <th className="p-4">Issue Date</th>
-                      <th className="p-4">Due Date</th>
-                      <th className="p-4">Renews</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {(isAdmin ? loans : memberLoans).map((loan) => (
-                      <tr key={loan._id} className="hover:bg-muted/10 transition-colors">
-                        {isAdmin && (
-                          <td className="p-4">
-                            <span className="font-semibold text-foreground block text-sm">{loan.member?.name}</span>
-                            <span className="text-[10px] text-muted-foreground font-mono">{loan.member?.membershipId}</span>
-                          </td>
-                        )}
-                        <td className="p-4">
-                          <div className="flex items-center gap-2 max-w-[200px] md:max-w-xs">
-                            <div className="w-6 h-8 rounded bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] shrink-0 overflow-hidden">
-                              {loan.book?.images?.length > 0 ? (
-                                <img src={loan.book.images[0]} alt="Book Cover" className="w-full h-full object-cover" />
-                              ) : (
-                                <BookOpen size={12} />
-                              )}
-                            </div>
-                            <span className="font-semibold text-foreground truncate">{loan.book?.title}</span>
-                          </div>
-                        </td>
-                        <td className="p-4 font-mono text-xs font-bold text-primary">{loan.inventory?.accessionNumber}</td>
-                        <td className="p-4 text-xs text-muted-foreground">{new Date(loan.issueDate).toLocaleDateString()}</td>
-                        <td className="p-4 text-xs text-muted-foreground font-bold">{new Date(loan.dueDate).toLocaleDateString()}</td>
-                        <td className="p-4 text-xs text-muted-foreground">{loan.renewCount}</td>
-                        <td className="p-4">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            loan.status === 'Overdue' 
-                              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400' 
-                              : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                          }`}>
-                            {loan.status}
-                          </span>
-                        </td>
-                        <td className="p-4 text-right">
-                          <button
-                            onClick={() => handleRenew(loan._id)}
-                            className="px-3 py-1.5 bg-muted hover:bg-muted-foreground/10 text-foreground font-semibold rounded-lg text-xs transition-colors"
-                          >
-                            Renew
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <div className="space-y-4">
+            {/* Options bar */}
+            <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+              <div className="relative flex-1 max-w-md w-full">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                <input
+                  type="text"
+                  placeholder="Search active loans by member, book title, accession number..."
+                  className="w-full bg-card border border-border rounded-xl py-2.5 pl-11 pr-4 text-sm focus:outline-none focus:border-primary text-foreground shadow-sm"
+                  value={loansSearch}
+                  onChange={(e) => setLoansSearch(e.target.value)}
+                />
               </div>
-            )}
+            </div>
+
+            <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+              <div className="p-5 border-b border-border flex justify-between items-center">
+                <h2 className="text-lg font-bold font-display">Active Checked Out Books</h2>
+                {loansSearch && (
+                  <span className="text-xs font-mono bg-muted px-2.5 py-1 rounded-lg text-muted-foreground">
+                    {filteredLoans.length} Found
+                  </span>
+                )}
+              </div>
+              {((isAdmin ? loans : memberLoans).length === 0) ? (
+                <div className="text-center py-12 text-sm text-muted-foreground">No active checkout records found.</div>
+              ) : filteredLoans.length === 0 ? (
+                <div className="text-center py-12 text-sm text-muted-foreground">No active checkout records matched your search query.</div>
+              ) : (
+                <div className="overflow-x-auto font-sans">
+                  <table className="w-full text-left text-sm whitespace-nowrap lg:whitespace-normal">
+                    <thead className="bg-muted/10 border-b border-border">
+                      <tr className="text-xs text-muted-foreground uppercase font-bold">
+                        {isAdmin && <th className="p-4">Member Info</th>}
+                        <th className="p-4">Book Title</th>
+                        <th className="p-4">Accession #</th>
+                        <th className="p-4">Issue Date</th>
+                        <th className="p-4">Due Date</th>
+                        <th className="p-4">Renews</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {filteredLoans.map((loan) => (
+                        <tr key={loan._id} className="hover:bg-muted/10 transition-colors">
+                          {isAdmin && (
+                            <td className="p-4">
+                              <span className="font-semibold text-foreground block text-sm">{loan.member?.name}</span>
+                              <span className="text-[10px] text-muted-foreground font-mono">{loan.member?.membershipId}</span>
+                            </td>
+                          )}
+                          <td className="p-4">
+                            <div className="flex items-center gap-2 max-w-[200px] md:max-w-xs">
+                              <div className="w-6 h-8 rounded bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] shrink-0 overflow-hidden">
+                                {loan.book?.images?.length > 0 ? (
+                                  <img src={loan.book.images[0]} alt="Book Cover" className="w-full h-full object-cover" />
+                                ) : (
+                                  <BookOpen size={12} />
+                                )}
+                              </div>
+                              <span className="font-semibold text-foreground truncate">{loan.book?.title}</span>
+                            </div>
+                          </td>
+                          <td className="p-4 font-mono text-xs font-bold text-primary">{loan.inventory?.accessionNumber}</td>
+                          <td className="p-4 text-xs text-muted-foreground">{new Date(loan.issueDate).toLocaleDateString()}</td>
+                          <td className="p-4 text-xs text-muted-foreground font-bold">{new Date(loan.dueDate).toLocaleDateString()}</td>
+                          <td className="p-4 text-xs text-muted-foreground">{loan.renewCount}</td>
+                          <td className="p-4">
+                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              loan.status === 'Overdue' 
+                                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400' 
+                                : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                            }`}>
+                              {loan.status}
+                            </span>
+                          </td>
+                          <td className="p-4 text-right">
+                            <button
+                              onClick={() => handleRenew(loan._id)}
+                              className="px-3 py-1.5 bg-muted hover:bg-muted-foreground/10 text-foreground font-semibold rounded-lg text-xs transition-colors"
+                            >
+                              Renew
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
