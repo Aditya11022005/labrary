@@ -1,0 +1,18 @@
+{
+  "name": "Labrary Enterprise ERP",
+  "short_name": "Labrary",
+  "description": "Enterprise-grade Library Management ERP System",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#6366f1",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
